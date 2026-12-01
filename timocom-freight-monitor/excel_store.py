@@ -185,6 +185,8 @@ class ExcelStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if not self.path.exists():
             self._create()
+        else:
+            self._ensure_readable()
 
     def _create(self) -> None:
         wb = Workbook()
@@ -208,10 +210,34 @@ class ExcelStore:
             cell.font = HEADER_FONT
         wb.save(self.path)
 
+    def _ensure_readable(self) -> None:
+        """Archiviert beschädigte xlsx und legt eine leere Datei neu an."""
+        try:
+            wb = load_workbook(self.path, read_only=True)
+            if "Frachten" not in wb.sheetnames:
+                raise ValueError("Blatt Frachten fehlt")
+            wb.close()
+            return
+        except Exception:
+            pass
+        stamp = datetime.now(self.tz).strftime("%Y%m%d-%H%M%S")
+        archive_dir = self.path.parent / "archive_corrupt"
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        dest = archive_dir / f"{self.path.stem}.{stamp}.xlsx"
+        try:
+            self.path.replace(dest)
+        except OSError:
+            self.path.unlink(missing_ok=True)
+        self._create()
+
+    def _load(self):
+        self._ensure_readable()
+        return load_workbook(self.path)
+
     def upsert_offers(self, offers: list[dict[str, Any]], run_id: str) -> tuple[int, int]:
         """Schreibt/aktualisiert Angebote. Returns (neu, aktualisiert)."""
         now_local = datetime.now(self.tz).strftime("%Y-%m-%d %H:%M:%S %Z")
-        wb = load_workbook(self.path)
+        wb = self._load()
         ws = wb["Frachten"]
         # Index: offer_id -> row
         id_col = 1
@@ -253,14 +279,19 @@ class ExcelStore:
         aktualisiert: int,
         fehler: str = "",
     ) -> None:
-        wb = load_workbook(self.path)
-        log = wb["Suchlaeufe"]
+        wb = self._load()
+        if "Suchlaeufe" not in wb.sheetnames:
+            log = wb.create_sheet("Suchlaeufe")
+            log.append(["lauf_id", "zeitpunkt", "treffer", "neu", "aktualisiert", "fehler"])
+        else:
+            log = wb["Suchlaeufe"]
         now_local = datetime.now(self.tz).strftime("%Y-%m-%d %H:%M:%S %Z")
         log.append([run_id, now_local, treffer, neu, aktualisiert, fehler])
         wb.save(self.path)
 
     def offers_found_on_date(self, day: str) -> list[dict[str, Any]]:
         """Alle Zeilen, deren erstmals_gefunden mit day (YYYY-MM-DD) beginnt."""
+        self._ensure_readable()
         wb = load_workbook(self.path, read_only=True, data_only=True)
         ws = wb["Frachten"]
         rows = list(ws.iter_rows(values_only=True))
@@ -280,6 +311,7 @@ class ExcelStore:
 
     def all_offers_seen_on_date(self, day: str) -> list[dict[str, Any]]:
         """Zeilen, die an day erstmals gefunden oder zuletzt gesehen wurden."""
+        self._ensure_readable()
         wb = load_workbook(self.path, read_only=True, data_only=True)
         ws = wb["Frachten"]
         rows = list(ws.iter_rows(values_only=True))

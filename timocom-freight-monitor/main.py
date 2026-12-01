@@ -513,7 +513,10 @@ def run_search_route(
         )
     except Exception as exc:
         LOG.exception("[%s] Suchlauf fehlgeschlagen: %s", route["id"], exc)
-        store.log_run(run_id, treffer=0, neu=0, aktualisiert=0, fehler=str(exc)[:500])
+        try:
+            store.log_run(run_id, treffer=0, neu=0, aktualisiert=0, fehler=str(exc)[:500])
+        except Exception:
+            LOG.exception("[%s] Fehlerprotokoll konnte nicht geschrieben werden", route["id"])
 
 
 def run_all_searches(cfg: dict, stores: dict[str, ExcelStore], client: TimocomClient) -> None:
