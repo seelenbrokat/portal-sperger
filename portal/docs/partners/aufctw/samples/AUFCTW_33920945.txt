@@ -1,0 +1,6 @@
+KOPF	792180	71
+SEND		571414	1	0	0	110							
+ADRE	ABSE		Sombo AG			Eistäpfestrasse 7		CH	5242	Birr	02122026																				
+ADRE	EMPF		Spielwaren + Bastelshop	Pezzoni AG		Bahnhofstrasse 6		CH	9443	Widnau	03122026					Anlieferung Montag bis Freitag: 9.00 - 12.00 / 13.30 - 18.30				Tel											
+SZEI	1	1	EU2		250					
+ENDE	1
