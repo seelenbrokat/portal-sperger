@@ -51,6 +51,7 @@ Bei Format `consignment`: statt `order` ein Array `consignment` mit denselben Se
 
 | Soloplan-Feld | Portal-Quelle | Hinweis |
 |---|---|---|
+| `actionAttribute` | Create: `create` / Update: `update` | Pflicht für Create – sonst sucht Soloplan den Auftrag und bricht ab |
 | `date` | `shipment.pickupDate` (Datum) | Fallback: heute |
 | `orderDate` | jetzt | Datum |
 | `objectOwner.id` | `SOLOPLAN_OBJECT_OWNER_ID` | Mandant in CarLo |

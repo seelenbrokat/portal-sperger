@@ -901,7 +901,23 @@ export function buildSoloplanFilePayload(
       defaultSender: opts.defaultSender,
       trackingUrl,
     });
-    return applyCustomsConsignmentFields({ ...consignment, itemNumber: idx + 1 }, s);
+    const withCustoms = applyCustomsConsignmentFields(
+      { ...consignment, itemNumber: idx + 1 },
+      s,
+    );
+    // Soloplan File-API: ohne actionAttribute defaultet der Job oft auf Update
+    // → „Order Externe Nummer nicht gefunden“ und Abbruch.
+    const items = Array.isArray(withCustoms.consignmentItems)
+      ? withCustoms.consignmentItems.map((item: Record<string, unknown>) => ({
+          ...item,
+          actionAttribute: item.actionAttribute ?? 'create',
+        }))
+      : withCustoms.consignmentItems;
+    return {
+      ...withCustoms,
+      actionAttribute: 'create' as const,
+      ...(items ? { consignmentItems: items } : {}),
+    };
   });
 
   if (format === 'order') {
@@ -931,6 +947,7 @@ export function buildSoloplanFilePayload(
       header,
       order: [
         {
+          actionAttribute: 'create',
           date: formatSoloplanDate(shipment.pickupDate) || formatSoloplanDate(new Date()),
           ...(opts.objectOwnerId ? { objectOwner: { id: opts.objectOwnerId } } : {}),
           externalNumber,
