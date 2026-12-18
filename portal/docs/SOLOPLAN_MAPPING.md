@@ -51,7 +51,7 @@ Bei Format `consignment`: statt `order` ein Array `consignment` mit denselben Se
 
 | Soloplan-Feld | Portal-Quelle | Hinweis |
 |---|---|---|
-| `actionAttribute` | Create: `create` / Update: `update` | Pflicht für Create – sonst sucht Soloplan den Auftrag und bricht ab |
+| `actionAttribute` | Create: `Create`/`create`/`1` · Update: `update` · ggf. `UpdateOrCreate` | Ohne Attribut oft Default=Update. Auch bei Create: Automate-Suche „Externe Nummer“ darf bei Nichtfinden nicht auf Fehler stehen (sonst WARN+ERROR trotz action Create). Schema: `docs/soloplan/` |
 | `date` | `shipment.pickupDate` (Datum) | Fallback: heute |
 | `orderDate` | jetzt | Datum |
 | `objectOwner.id` | `SOLOPLAN_OBJECT_OWNER_ID` | Mandant in CarLo |
