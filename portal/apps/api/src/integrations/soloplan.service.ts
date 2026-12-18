@@ -1220,14 +1220,14 @@ export class SoloplanService implements TransportIntegration {
     const number = this.config.get('SOLOPLAN_DEFAULT_SENDER_BP') || '2';
     return {
       number,
-      matchcode: this.config.get('SOLOPLAN_DEFAULT_SENDER_MATCHCODE') || 'WOGDIEPO',
-      name: this.config.get('SOLOPLAN_DEFAULT_SENDER_NAME') || 'Spedition Sperger AG',
-      phone: this.config.get('SOLOPLAN_DEFAULT_SENDER_PHONE') || '+41 71 733 77 00',
+      matchcode: this.config.get('SOLOPLAN_DEFAULT_SENDER_MATCHCODE') || 'SPERGLUSTE',
+      name: this.config.get('SOLOPLAN_DEFAULT_SENDER_NAME') || 'Sperger Spedition Schweiz',
+      phone: this.config.get('SOLOPLAN_DEFAULT_SENDER_PHONE') || '+43 (5577) 82374',
       vatId: this.config.get('SOLOPLAN_DEFAULT_SENDER_VAT') || undefined,
-      street: this.config.get('SOLOPLAN_DEFAULT_SENDER_STREET') || 'Wildenaustraße 22',
-      zip: this.config.get('SOLOPLAN_DEFAULT_SENDER_ZIP') || '9444',
-      city: this.config.get('SOLOPLAN_DEFAULT_SENDER_CITY') || 'Diepoldsau',
-      country: this.config.get('SOLOPLAN_DEFAULT_SENDER_COUNTRY') || 'CH',
+      street: this.config.get('SOLOPLAN_DEFAULT_SENDER_STREET') || 'Steinackerstrasse 7',
+      zip: this.config.get('SOLOPLAN_DEFAULT_SENDER_ZIP') || '6890',
+      city: this.config.get('SOLOPLAN_DEFAULT_SENDER_CITY') || 'Lustenau',
+      country: this.config.get('SOLOPLAN_DEFAULT_SENDER_COUNTRY') || 'AT',
     };
   }
 

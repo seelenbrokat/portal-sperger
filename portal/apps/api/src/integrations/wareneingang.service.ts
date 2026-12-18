@@ -982,7 +982,7 @@ export class WareneingangService {
     }
 
     const fallback = await this.prisma.customer.findFirst({
-      where: { organizationId, customerNumber: 'WOGDIEPO' },
+      where: { organizationId, customerNumber: 'SPERGLUSTE' },
     });
     if (fallback) return fallback;
     throw new Error('Kein Kunde für Wareneingang');
