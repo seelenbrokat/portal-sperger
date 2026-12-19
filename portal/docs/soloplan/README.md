@@ -42,9 +42,9 @@ In Automate: Order-Identifikation → bei nicht gefunden **anlegen**.
 
 ## Create = Auftrag, nicht Sendung
 
-Portal schreibt nur top-`order[]` (`SOLOPLAN_FILE_FORMAT=order`).  
+Portal schreibt nur `order[]` (`SOLOPLAN_FILE_FORMAT=order`).  
 `actionAttribute: Create` steht **nur am Order**. Consignments sind Nested am Auftrag
-(kein top-`consignment`, kein Create an der Sendung).
+(kein Top-Level-`consignment`, kein Create an der Sendung).
 
 ## Mapper
 
