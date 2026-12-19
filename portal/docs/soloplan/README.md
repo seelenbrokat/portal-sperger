@@ -49,3 +49,19 @@ Portal schreibt nur `order[]` (`SOLOPLAN_FILE_FORMAT=order`).
 ## Mapper
 
 `apps/api/src/integrations/soloplan-order.mapper.ts`
+
+## Erweiterte OrderImport-v3-Config (Portal-Felder)
+
+Zusammengeführte Datei zum Import in CarLo:
+
+`/opt/cursor/artifacts/SoloplanOrderImport_v3_plus_PORTAL_fields.xml`
+
+Name in CarLo: `SoloplanOrderImport_PORTALfields` (v3.1-portalfields)
+
+Ergänzt gegenüber v3:
+- Order: `erstelltviaVLBPortal`, `verzollungsauftrag`
+- Consignment: SmartBorder-/VLB-Felder (`MailSmartborder`, `SMSSmartBorder`, …)
+- Consignment: Zugriff `Read Create Update`
+
+Hinweis: Das behebt **nicht** den Create-Abbruch „Order Externe Nummer nicht gefunden“ —
+dazu muss im Automate-Job bei Order-Suche „nicht gefunden → anlegen“ stehen.
