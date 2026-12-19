@@ -1,11 +1,15 @@
-# Soloplan OrderImportPORTAL Schema
+# Soloplan OrderImport / OrderImportPORTAL
 
-Das JSON-Schema (draft-04) für den Order-Import liegt bei Soloplan/CarLo Automate
-(`OrderImportPORTAL`, File-API). Auszug der für Create/Update relevanten Regeln:
+## Schema-Varianten
+
+| Schema | `erstelltviaVLBPortal` / `verzollungsauftrag` |
+|--------|-----------------------------------------------|
+| **OrderImportPORTAL** | erlaubt |
+| **OrderImport** (Standard) | **verboten** → `NoAdditionalPropertiesAllowed` |
+
+Portal: `SOLOPLAN_INCLUDE_PORTAL_FLAGS=false` lässt die Flags weg (Standard-Schema).
 
 ## actionAttribute
-
-Am Order (und optional Consignment/Items):
 
 | Wert | Bedeutung |
 |------|-----------|
@@ -14,31 +18,31 @@ Am Order (und optional Consignment/Items):
 | `UpdateOrCreate` / `updateorcreate` / `4` | Finden oder anlegen |
 | `Delete` / `delete` / `3` | Löschen |
 
-Ohne `actionAttribute` defaultet der Automate-Job oft auf **Update** → Suche nach
-`Externe Nummer` schlägt fehl → `No success at processing file`.
+## Automate-Ordersuche (blockierend)
 
-## Bekannter Automate-Fallstrick
+CarLo sucht den Auftrag vor dem Anlegen. Suchparameter je nach Payload:
 
-Auch bei `actionAttribute: Create` loggt CarLo:
+- `Externe Nummer` (`order.externalNumber`)
+- oder `Auftragsreferenz 1` (`order.orderReference1`)
+
+Log bei jedem Create-Versuch bisher:
 
 ```
-WARNING - Suche war nicht erfolgreich für die Eigenschaft: Order
-  Suchparameter: Externe Nummer: VLB…
+Processing import item with action Create on type Order
+… Lookups OK …
+WARNING - Suche war nicht erfolgreich für die Eigenschaft: Order …
 ERROR - No success at processing file
 ```
 
-Das bedeutet: die **Identifikation/Suche** im Automate-Job behandelt „nicht gefunden“
-als Fehler. In CarLo Automate prüfen:
+`actionAttribute: Create` / `UpdateOrCreate` ändert das nicht: die Job-Identifikation
+behandelt „nicht gefunden“ als Fehler.
 
-1. Job OrderImport → Objekt Order → Suchfelder (Externe Nummer)
-2. Verhalten bei nicht gefunden: **anlegen / Create**, nicht „Fehler“
-3. Alternativ `actionAttribute: UpdateOrCreate` testen
+**Pflicht in CarLo Automate:** Order-Suchfelder → bei nicht gefunden **anlegen**, nicht Fehler.
 
 ## Typen
 
-- `customer.number` / `masterDataBusinessPartner.number`: **integer** (nicht String)
-- `objectOwner.id`: integer
-- Keine `null`-Werte für String-Felder; fehlende optionale Felder weglassen
-- `order` hat `additionalProperties: false` — keine Extra-Keys (kein `order.customFields`)
+- BP-`number` / `objectOwner.id`: integer
+- keine `null`s; optionale Felder weglassen
+- `additionalProperties: false` am Order
 
 Portal-Mapper: `apps/api/src/integrations/soloplan-order.mapper.ts`

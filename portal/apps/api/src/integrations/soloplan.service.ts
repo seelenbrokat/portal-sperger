@@ -1034,6 +1034,9 @@ export class SoloplanService implements TransportIntegration {
         return;
       }
     }
+    const includePortalFlags = !/^(0|false|no|off)$/i.test(
+      String(this.config.get('SOLOPLAN_INCLUDE_PORTAL_FLAGS') ?? 'true').trim(),
+    );
     const payload = buildSoloplanFilePayload(shipmentWithDocs, {
       format,
       defaultSender: isUpdate ? null : this.getDefaultSender(),
@@ -1043,6 +1046,7 @@ export class SoloplanService implements TransportIntegration {
         : Number(this.config.get('SOLOPLAN_OBJECT_OWNER_ID') || 0) || undefined,
       orderShipments: orderShipmentsWithDocs,
       update: isUpdate,
+      includePortalFlags: isUpdate ? undefined : includePortalFlags,
     });
 
     if (!enabled || mode === 'stub') {

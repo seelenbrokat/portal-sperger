@@ -878,6 +878,8 @@ export function buildSoloplanFilePayload(
     orderShipments?: PortalShipmentForSoloplan[];
     /** true = nur externe Nummern, keine Sendungsinfos */
     update?: boolean;
+    /** false = kein erstelltviaVLBPortal/verzollungsauftrag (Standard-OrderImport-Schema) */
+    includePortalFlags?: boolean;
   } = {},
 ) {
   if (opts.update) {
@@ -953,12 +955,16 @@ export function buildSoloplanFilePayload(
           externalNumber,
           orderContext: 0,
           orderDate: formatSoloplanDate(new Date()),
-          // Immer: Auftrag kommt aus dem VLB-Portal
-          erstelltviaVLBPortal: true,
-          // FileAPI named flag → Soloplan CFBOOLEAN8 „Verzollungsauftrag“ (Auftragsebene).
-          // Kein order.customFields: OrderImportPORTAL-v6 erlaubt das nicht
-          // (CarLo: NoAdditionalPropertiesAllowed #/order[0].customFields).
-          verzollungsauftrag: anyVerzollung,
+          // OrderImportPORTAL-Schema: erstelltviaVLBPortal / verzollungsauftrag.
+          // Standard-OrderImport lehnt sie mit NoAdditionalPropertiesAllowed ab.
+          ...(opts.includePortalFlags === false
+            ? {}
+            : {
+                erstelltviaVLBPortal: true,
+                // FileAPI named flag → Soloplan CFBOOLEAN8 „Verzollungsauftrag“ (Auftragsebene).
+                // Kein order.customFields (CarLo: NoAdditionalPropertiesAllowed).
+                verzollungsauftrag: anyVerzollung,
+              }),
           customer: toMasterDataBp(customerToBp(orderCustomer)),
           consignments,
           ...(orderDocuments.length ? { documentData: orderDocuments } : {}),
