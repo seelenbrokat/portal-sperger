@@ -1,48 +1,45 @@
-# Soloplan OrderImport / OrderImportPORTAL
+# Soloplan Order-Import (CarLo)
 
-## Schema-Varianten
+API-Konfigurationen (lokal hochgeladen, nicht im Repo wegen Scanner/`IsR`…-Feldern):
 
-| Schema | `erstelltviaVLBPortal` / `verzollungsauftrag` |
-|--------|-----------------------------------------------|
-| **OrderImportPORTAL** | erlaubt |
-| **OrderImport** (Standard) | **verboten** → `NoAdditionalPropertiesAllowed` |
+- `SoloplanOrderImportPORTAL_v6_….xml` — **dieses Interface nutzen**
+- `SoloplanOrderImport_v3_….xml` — Standard-Import, **nicht** fuer Portal-Creates
 
-Portal: `SOLOPLAN_INCLUDE_PORTAL_FLAGS=false` lässt die Flags weg (Standard-Schema).
+## Welches Interface?
 
-## actionAttribute
+| | **PORTAL v6** | **OrderImport v3** |
+|--|---------------|---------------------|
+| Name | `SoloplanOrderImportPORTAL` | `SoloplanOrderImport` |
+| Order | Read Create Update | Read Create Update |
+| Consignment | Read Create Update (als Hauptobjekt) | **nur Read** |
+| `erstelltviaVLBPortal` / `verzollungsauftrag` | ja (CFBOOLEAN9 / CFBOOLEAN8) | **nein** → `NoAdditionalPropertiesAllowed` |
+| SmartBorder-Felder | ja | nein |
+| Schema-Validierung | `SkipSchemaValidation=true` | strenger |
 
-| Wert | Bedeutung |
-|------|-----------|
-| `Create` / `create` / `1` | Neu anlegen |
-| `Update` / `update` / `2` | Bestehenden Auftrag aktualisieren |
-| `UpdateOrCreate` / `updateorcreate` / `4` | Finden oder anlegen |
-| `Delete` / `delete` / `3` | Löschen |
+**Automate-Job muss auf PORTAL v6 zeigen.**  
+Fehler 19.12. 20:08 (`NoAdditionalPropertiesAllowed: erstelltviaVLBPortal`) = Job lief gegen **v3**.
 
-## Automate-Ordersuche (blockierend)
+## Order-Suche (beide Interfaces gleich)
 
-CarLo sucht den Auftrag vor dem Anlegen. Suchparameter je nach Payload:
+Lookup-Felder am Order (`IsLookupMember=true`):
 
-- `Externe Nummer` (`order.externalNumber`)
-- oder `Auftragsreferenz 1` (`order.orderReference1`)
+| Prio | Feld | JSON |
+|------|------|------|
+| 1 | ExternalNumber | `order.externalNumber` |
+| 2 | Number | `order.number` |
+| 3 | OrderReference1 | `order.orderReference1` |
+| 4–5 | OrderReference2/3 | … |
 
-Log bei jedem Create-Versuch bisher:
+`MissingValueBehavior=Ignore` → fehlende Felder werden nicht gesucht.  
+Gesendete Werte werden gesucht; Abbruch bei „nicht gefunden“ steuert der **Automate-Job**.
 
-```
-Processing import item with action Create on type Order
-… Lookups OK …
-WARNING - Suche war nicht erfolgreich für die Eigenschaft: Order …
-ERROR - No success at processing file
-```
+In Automate: Order-Identifikation → bei nicht gefunden **anlegen**.
 
-`actionAttribute: Create` / `UpdateOrCreate` ändert das nicht: die Job-Identifikation
-behandelt „nicht gefunden“ als Fehler.
+## Portal-Flags
 
-**Pflicht in CarLo Automate:** Order-Suchfelder → bei nicht gefunden **anlegen**, nicht Fehler.
+- PORTAL-Job: `SOLOPLAN_INCLUDE_PORTAL_FLAGS=true` (Default)
+- nur v3-Job: `SOLOPLAN_INCLUDE_PORTAL_FLAGS=false`
 
-## Typen
+## Mapper
 
-- BP-`number` / `objectOwner.id`: integer
-- keine `null`s; optionale Felder weglassen
-- `additionalProperties: false` am Order
-
-Portal-Mapper: `apps/api/src/integrations/soloplan-order.mapper.ts`
+`apps/api/src/integrations/soloplan-order.mapper.ts`
