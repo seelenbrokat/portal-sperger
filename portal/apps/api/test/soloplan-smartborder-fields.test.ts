@@ -63,7 +63,7 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
     assert.equal(fields.smsSmartBorder, true);
   });
 
-  it('setzt actionAttribute create auf Order/Consignment/Items', () => {
+  it('setzt actionAttribute create nur auf Order (keine Sendungs-Create)', () => {
     const payload = buildSoloplanFilePayload(baseShipment(), { format: 'order' }) as {
       order: Array<{
         actionAttribute?: string;
@@ -72,13 +72,15 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
           consignmentItems?: Array<{ actionAttribute?: string }>;
         }>;
       }>;
+      consignment?: unknown;
     };
+    assert.equal(payload.consignment, undefined);
     const order = payload.order[0];
     assert.equal(order.actionAttribute, 'create');
-    assert.equal(order.consignments[0].actionAttribute, 'create');
+    assert.equal(order.consignments[0].actionAttribute, undefined);
     const items = order.consignments[0].consignmentItems || [];
     assert.ok(items.length > 0);
-    assert.equal(items[0].actionAttribute, 'create');
+    assert.equal(items[0].actionAttribute, undefined);
   });
 
   it('schreibt Schema-Property-Keys in OrderImportPORTAL-v6 Create-JSON', () => {

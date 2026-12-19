@@ -903,23 +903,9 @@ export function buildSoloplanFilePayload(
       defaultSender: opts.defaultSender,
       trackingUrl,
     });
-    const withCustoms = applyCustomsConsignmentFields(
-      { ...consignment, itemNumber: idx + 1 },
-      s,
-    );
-    // Soloplan File-API: ohne actionAttribute defaultet der Job oft auf Update
-    // → „Order Externe Nummer nicht gefunden“ und Abbruch.
-    const items = Array.isArray(withCustoms.consignmentItems)
-      ? withCustoms.consignmentItems.map((item: Record<string, unknown>) => ({
-          ...item,
-          actionAttribute: item.actionAttribute ?? 'create',
-        }))
-      : withCustoms.consignmentItems;
-    return {
-      ...withCustoms,
-      actionAttribute: 'create' as const,
-      ...(items ? { consignmentItems: items } : {}),
-    };
+    // Nur Order-Create (PORTAL): Sendungen sind Nested am Auftrag – kein eigenes
+    // actionAttribute Create auf Consignment/Items (keine eigenstaendige Sendungsanlage).
+    return applyCustomsConsignmentFields({ ...consignment, itemNumber: idx + 1 }, s);
   });
 
   if (format === 'order') {

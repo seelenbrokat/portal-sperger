@@ -40,6 +40,12 @@ In Automate: Order-Identifikation → bei nicht gefunden **anlegen**.
 - PORTAL-Job: `SOLOPLAN_INCLUDE_PORTAL_FLAGS=true` (Default)
 - nur v3-Job: `SOLOPLAN_INCLUDE_PORTAL_FLAGS=false`
 
+## Create = Auftrag, nicht Sendung
+
+Portal schreibt nur top-`order[]` (`SOLOPLAN_FILE_FORMAT=order`).  
+`actionAttribute: Create` steht **nur am Order**. Consignments sind Nested am Auftrag
+(kein top-`consignment`, kein Create an der Sendung).
+
 ## Mapper
 
 `apps/api/src/integrations/soloplan-order.mapper.ts`
