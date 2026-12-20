@@ -126,6 +126,11 @@ const NAV_SECTIONS: NavSection[] = [
     label: 'System',
     items: [
       { href: '/integrations', label: 'EZOLL-Hub', roles: ['ORG_ADMIN', 'MANDANT_DISPATCHER'] },
+      {
+        href: '/ftp-upload',
+        label: 'FTP Upload',
+        roles: ['ORG_ADMIN', 'MANDANT_DISPATCHER'],
+      },
       { href: '/users', label: 'Benutzer', roles: ['ORG_ADMIN'] },
       { href: '/audit', label: 'Protokoll', roles: ['ORG_ADMIN'] },
       { href: '/settings', label: 'Einstellungen', roles: ['*'] },
@@ -152,6 +157,7 @@ function isActive(pathname: string, href: string) {
   if (href === '/lager' && pathname.startsWith('/lager')) return true;
   if (href === '/scanning' && pathname.startsWith('/scanning')) return true;
   if (href === '/audit' && pathname.startsWith('/audit')) return true;
+  if (href === '/ftp-upload' && pathname.startsWith('/ftp-upload')) return true;
   if (href === '/customs/beladung' && pathname.startsWith('/customs/beladung')) return true;
   if (href === '/customs' && pathname.startsWith('/customs') && !pathname.startsWith('/customs/beladung'))
     return true;

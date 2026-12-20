@@ -23,6 +23,7 @@ import { ToursModule } from './tours/tours.module';
 import { DriverModule } from './driver/driver.module';
 import { FahrerModule } from './fahrer/fahrer.module';
 import { LagerModule } from './lager/lager.module';
+import { PublicFilesModule } from './public-files/public-files.module';
 import { HealthController } from './health.controller';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { PasswordChangeGuard } from './auth/password-change.guard';
@@ -52,6 +53,7 @@ import { PasswordChangeGuard } from './auth/password-change.guard';
     AuditModule,
     CustomsModule,
     LagerModule,
+    PublicFilesModule,
   ],
   controllers: [HealthController],
   providers: [
