@@ -6,6 +6,7 @@
 #   speberle    – Partner VIP In/Out unter partners/eberle
 #   sppartner1  – Partner-Orders (BORD512) inbound/partner-orders/sppartner1
 #   spbtswiss   – Partner-Status (STAT512) inbound/partner-status/spbtswiss
+#   sppublic    – Public-Daten In/Out unter data/sftp/public
 #
 # Usage:
 #   sudo bash portal/scripts/provision-sperger-sftp.sh
@@ -205,12 +206,25 @@ chown -R spbtswiss:spbtswiss "$BT_DIR"
 chmod 775 "$BT_DIR"
 ensure_sshd_match spbtswiss "$SFTP_BASE" "internal-sftp -d /inbound/partner-status/spbtswiss"
 
+# --- Public-Daten ---
+PUBLIC_DIR="${SFTP_BASE}/public"
+mkdir -p "$PUBLIC_DIR/inbound/processed" "$PUBLIC_DIR/outbound"
+ensure_cred sppublic "Sperger Public-Daten (Inbound Upload / Outbound Download)" \
+  "inbound=inbound
+outbound=outbound"
+ensure_user sppublic "$PUBLIC_DIR" "Sperger Public-Daten SFTP"
+chown 0:0 "$PUBLIC_DIR"
+chmod 755 "$PUBLIC_DIR"
+chown -R sppublic:sppublic "$PUBLIC_DIR/inbound" "$PUBLIC_DIR/outbound"
+chmod 775 "$PUBLIC_DIR/inbound" "$PUBLIC_DIR/outbound"
+ensure_sshd_match sppublic "$PUBLIC_DIR" "internal-sftp"
+
 sshd -t
 systemctl reload ssh 2>/dev/null || systemctl reload sshd
 
 # Credentials-Spiegel ohne Secrets-Ausgabe
 echo "Sperger SFTP bereit:"
 echo "  host=${HOST_DEFAULT} port=22"
-echo "  users: spsoloplan, speberle, sppartner1, spbtswiss"
+echo "  users: spsoloplan, speberle, sppartner1, spbtswiss, sppublic"
 echo "  creds: ${CRED_DIR}/*.txt"
 echo "  SOLOPLAN_SFTP_UID=${SP_UID} SOLOPLAN_SFTP_GID=${SP_GID}"
