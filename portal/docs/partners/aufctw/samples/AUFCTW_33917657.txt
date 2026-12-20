@@ -1,0 +1,9 @@
+KOPF	101455	63
+SEND		03/2425097-33236				112		0305050					
+ADRE	ABSE		Elektro-Material AG			Riedbachstrasse 165		CH	3027	Bern																					
+ADRE	EMPF		Tiefgarage	076 705 47 38  Michael Kühne		Jungfrauweg 10		CH	3110	Münsingen	02122026										Bitte avisieren Michael Kühne 076 7	Bitte avisieren Michael Kühne 076 705 47 38									
+SZEI	1	1	EUR	Elektro Fittings	113.0	120	80	0		
+SSCC	1	3037930228
+SZEI	2	1	EUR	Elektro Fittings	97.00	120	80	0		
+SSCC	1	3037930229
+ENDE	1
