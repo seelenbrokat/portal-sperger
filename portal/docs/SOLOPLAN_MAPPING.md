@@ -62,7 +62,7 @@ Bei Format `consignment`: statt `order` ein Array `consignment` mit denselben Se
 | `exportVLBPORTAL` | fest `true` (bei Portal-Flags) | CFBOOLEAN10 |
 | `customer` | Frachtzahler bzw. Kunde → BP | siehe §5 |
 | `consignments[]` | Sendungen des Auftrags | 1:n möglich |
-| `documentData[]` | ausgewählte Docs (Create/Update) | **nur am Order** (v4); ABL, AUFABL, RG, UNTER; bei Verzollung Create ohne Docs |
+| `documentData[]` | ausgewählte Docs (Create/Update) | Order und Consignment; ABL, AUFABL, RG, UNTER; bei Verzollung Create ohne Order-Docs |
 
 ---
 
@@ -90,9 +90,8 @@ Bei Format `consignment`: statt `order` ein Array `consignment` mit denselben Se
 | `information.senderInfo2` | Delivery Firma-Land-PLZ-Ort | |
 | `information.receiverInfo1` | Avis-Tel + `extras.deliveryNote` | |
 | `information.info14` | Tracking-URL | `{APP_URL}/track?tn=…` |
+| `documentData[]` | Base64-Docs | nur wenn vorhanden |
 | `incoterms` / `deliveryTerms` / `paymentType`… | fest `0` / `false` / `{}` | Defaults |
-
-`documentData` gehört **nicht** an die Sendung (PortalVLB-v4).
 
 ### 4.1 Smart-Border / Verzollung (Consignment-Zusatz)
 
@@ -100,6 +99,10 @@ JSON-Property-Keys exakt so (CarLo: `NoAdditionalPropertiesAllowed` bei Title-Ke
 
 | Soloplan JSON-Key | Portal-Feld / extras |
 |---|---|
+| `kennzeichen` | `kennzeichen` |
+| `kennzeichenAnhänger` | `kennzeichenAnhaenger` |
+| `grenzübergang` | `grenzuebergang` |
+| `zeitpunktanderGrenze` | `zeitpunktGrenze` / `zeitpunktanderGrenze` |
 | `importeurVLBPortal` | `importeurVLBPortal` / `importeur` |
 | `zAZVLBPortal` | `zAZVLBPortal` / `zazKonto` |
 | `warenortVLBPortal` | `warenortVLBPortal` / `warenort` / `verzollungsort` |
@@ -107,7 +110,7 @@ JSON-Property-Keys exakt so (CarLo: `NoAdditionalPropertiesAllowed` bei Title-Ke
 | `mailSmartborder` | `mailSmartborder` / `smartborderNotifyEmail` |
 | `sMSSmartBorder` | `smsSmartBorder` / `smartborderSendSms` |
 
-Verboten in v4: `kennzeichen`, `kennzeichenAnhänger`, `grenzübergang`, `zeitpunktanderGrenze`, `documentData` an Consignment, Title-Keys (`Telefon_Smartborder` …), `order.customFields`, `null` bei String-Feldern.
+Verboten: Title-Keys (`Telefon_Smartborder` …), `order.customFields`, `null` bei String-Feldern, leeres `documentData: []`.
 
 ---
 
@@ -194,7 +197,7 @@ Priorität: **Colli (SSCC)** → **Positionen** → **eine Sammelzeile**.
 
 `documentData[]`: `{ name, category, content }` mit Base64.
 
-**Update-Payload** (Docs nach Create): Soloplan-Auftragsnummer + Sendungs-`itemNumber` + `documentData` **am Order** – **keine** `externalNumber`, keine Adress-/Warenfelder.
+**Update-Payload** (Docs nach Create): Soloplan-Auftragsnummer + Sendungs-`itemNumber` + `documentData` – **keine** `externalNumber`, keine Adress-/Warenfelder.
 
 ```json
 {
@@ -205,7 +208,8 @@ Priorität: **Colli (SSCC)** → **Positionen** → **eine Sammelzeile**.
     "documentData": [ /* ABL, UNTER, AUFABL, RG, CHBEL */ ],
     "consignments": [{
       "itemNumber": 1,
-      "actionAttribute": "update"
+      "actionAttribute": "update",
+      "documentData": [ /* … */ ]
     }]
   }]
 }

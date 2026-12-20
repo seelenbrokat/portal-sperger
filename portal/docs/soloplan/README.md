@@ -19,8 +19,8 @@ Schema-Referenz im Repo: `Schema/SoloplanOrderImportPortalVLB-v4_Order_schema.js
 | `erstelltviaVLBPortal` / `verzollungsauftrag` | ja | ja | **nein** |
 | `exportVLBPORTAL` | ja (CFBOOLEAN10) | nein | nein |
 | SmartBorder / VLB-Portal-Felder | ja (Consignment) | ja | nein |
-| `documentData` | **nur am Order** | (variiert) | je nach Config |
-| Kennzeichen / Grenze / Zeitpunkt | **nicht im Schema** | ja (Custom) | nein |
+| `documentData` | Order **und** Consignment | (variiert) | je nach Config |
+| Kennzeichen / Grenze / Zeitpunkt | ja (Consignment) | ja (Custom) | nein |
 
 **Automate-Job muss auf PortalVLB v4 zeigen.**
 
@@ -52,8 +52,7 @@ Portal schreibt nur `order[]` (`SOLOPLAN_FILE_FORMAT=order`).
 
 - Keine `null` bei String-Feldern (`mailSmartborder`, `zAZVLBPortal`, …) — Feld weglassen.
 - Kein leeres `documentData: []` — weglassen oder mit Inhalt.
-- Kein `documentData` an `consignments[]`.
-- Keine Felder `kennzeichen`, `kennzeichenAnhänger`, `grenzübergang`, `zeitpunktanderGrenze`.
+- Title-Keys vermeiden (`Telefon_Smartborder` …) — Schema-Keys nutzen.
 
 ## Mapper
 

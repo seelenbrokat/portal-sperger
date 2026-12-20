@@ -117,14 +117,9 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
     assert.equal(c.telefon_Smartborder, '+436769075070');
     assert.equal(c.mailSmartborder, 'disposition@beispiel.at');
     assert.equal(c.sMSSmartBorder, true);
-    // Kennzeichen/Grenze nicht im v4-Schema → nicht mitsenden
-    assert.equal(c.kennzeichen, undefined);
-    assert.equal(c['kennzeichenAnhänger'], undefined);
-    assert.equal(c['grenzübergang'], undefined);
-    assert.equal(c.zeitpunktanderGrenze, undefined);
-    // Verzollung-Create: Docs bewusst weggelassen (folgen als Order-Update)
+    assert.equal(c.kennzeichen, 'W-12345T');
+    // Verzollung-Create: Docs am Order bewusst weggelassen (folgen als Update)
     assert.equal(order.documentData, undefined);
-    assert.equal(c.documentData, undefined);
     // Verzollungsauftrag nur als named Flag (kein order.customFields – Schema verbietet es)
     assert.equal(
       (c.customFields as { customBool8?: boolean } | undefined)?.customBool8,
@@ -140,7 +135,7 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
     assert.equal(c.SMSSmartBorder, undefined);
   });
 
-  it('Normal-Create: documentData nur am Order, nicht an Consignment', () => {
+  it('Normal-Create: documentData an Order und Consignment', () => {
     const payload = buildSoloplanFilePayload(
       baseShipment({
         documents: [
@@ -156,7 +151,8 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
     };
     const order = payload.order[0];
     assert.equal(order.documentData?.[0]?.category, 'ABL');
-    assert.equal(order.consignments[0].documentData, undefined);
+    const consDocs = order.consignments[0].documentData as Array<{ category?: string }>;
+    assert.equal(consDocs?.[0]?.category, 'ABL');
   });
 
   it('setzt verzollungsauftrag bei extras.verzollung (ohne order.customFields)', () => {
@@ -187,7 +183,7 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
     assert.equal(payload.order[0].customFields, undefined);
   });
 
-  it('Docs-Update: documentData nur am Order (PortalVLB-v4)', () => {
+  it('Docs-Update: documentData an Order und Consignment (PortalVLB-v4)', () => {
     const payload = buildSoloplanUpdatePayload(
       baseShipment({
         soloplanRef: '454144',
@@ -206,7 +202,8 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
     const order = payload.order[0];
     assert.equal(order.number, 454144);
     assert.equal(order.documentData?.[0]?.category, 'ABL');
-    assert.equal(order.consignments[0].documentData, undefined);
+    const consDocs = order.consignments[0].documentData as Array<{ category?: string }>;
+    assert.equal(consDocs?.[0]?.category, 'ABL');
     assert.equal(order.consignments[0].itemNumber, 1);
   });
 
