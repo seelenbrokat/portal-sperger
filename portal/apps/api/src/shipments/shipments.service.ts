@@ -1,8 +1,11 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
   ForbiddenException,
+  forwardRef,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';
@@ -21,6 +24,7 @@ import { TourEtaService } from '../integrations/tour-eta.service';
 import { LabelsService } from '../labels/labels.service';
 import { normalizeScanCode, parseSsccFromScan, ssccMatchCandidates } from '../labels/sscc';
 import { CUSTOMS_REF_SOURCE_LABELS } from '../customs/shipment-customs-ref.service';
+import { OrdersService } from '../orders/orders.service';
 import { allocateVlbExternalNumber } from './order-number';
 
 function trackingNumber() {
@@ -74,6 +78,8 @@ export function expandPositionsToColli(positions: PositionInput[]): PositionInpu
 
 @Injectable()
 export class ShipmentsService {
+  private readonly logger = new Logger(ShipmentsService.name);
+
   constructor(
     private prisma: PrismaService,
     private config: ConfigService,
@@ -82,6 +88,8 @@ export class ShipmentsService {
     private soloplan: SoloplanService,
     private labels: LabelsService,
     private tourEta: TourEtaService,
+    @Inject(forwardRef(() => OrdersService))
+    private orders: OrdersService,
   ) {}
 
   private scope(user: AuthUser) {
@@ -898,6 +906,18 @@ export class ShipmentsService {
       // Bei Verzollung erst nach Rechnung (INVOICE) nach Soloplan exportieren
       if (!needsCustomsInvoice) {
         await this.soloplan.exportShipment(shipment.id);
+      }
+
+      // Immer Ladeliste + Dispo-Mail an admin@spedition-sperger.at (serverseitig,
+      // unabhängig vom UI). Fehler hier dürfen die Auftragserfassung nicht abbrechen.
+      try {
+        await this.orders.generateLoadingList(user, transportOrder.id);
+      } catch (err) {
+        this.logger.warn(
+          `Ladeliste/Mail nach Auftrag ${transportOrder.externalNumber} fehlgeschlagen: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
       }
     }
 
