@@ -10,6 +10,7 @@ import { AuditModule } from '../audit/audit.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { LabelsModule } from '../labels/labels.module';
+import { OrdersModule } from '../orders/orders.module';
 import { AddressValidationService } from '../common/address-validation.service';
 import { RecurringTemplatesService } from './recurring-templates.service';
 
@@ -19,6 +20,7 @@ import { RecurringTemplatesService } from './recurring-templates.service';
     LabelsModule,
     forwardRef(() => NotificationsModule),
     forwardRef(() => IntegrationsModule),
+    forwardRef(() => OrdersModule),
   ],
   controllers: [ShipmentsController, GoodsReceiptController],
   providers: [

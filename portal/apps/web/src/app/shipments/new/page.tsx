@@ -789,15 +789,8 @@ function NewShipmentInner() {
         });
       }
 
-      // Immer Ladeliste + Dispo-Mail (admin/info) – Anhänge werden mitgeschickt, falls vorhanden
-      const orderId = created.orderId || created.order?.id;
-      if (orderId) {
-        try {
-          await api(`/orders/${orderId}/loading-list`, { method: 'POST' });
-        } catch {
-          // Auftrag ist gespeichert – Mail-/PDF-Fehler soll die Erfassung nicht abbrechen
-        }
-      }
+      // Ladeliste + Dispo-Mail an admin@spedition-sperger.at erzeugt die API
+      // serverseitig bei submit (siehe ShipmentsService.create).
 
       router.push(`/shipments/${created.id}?handover=1`);
     } catch (err: any) {

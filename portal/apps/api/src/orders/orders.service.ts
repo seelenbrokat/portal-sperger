@@ -284,15 +284,23 @@ export class OrdersService {
     return papers;
   }
 
+  /** Immer mindestens Dispo/Admin – unabhängig von weiterer Env-Konfiguration. */
+  private static readonly DEFAULT_LOADING_LIST_NOTIFY = 'admin@spedition-sperger.at';
+
   /** Empfänger für Portal-Auftrags-/Ladelisten-Mails (kein reiner Zollauftrag). */
   private loadingListNotifyRecipients(): string[] {
     const raw =
       this.config.get<string>('LOADING_LIST_NOTIFY_EMAIL') ||
-      'admin@worldofgreen.ch,info@worldofgreen.ch';
-    return raw
+      OrdersService.DEFAULT_LOADING_LIST_NOTIFY;
+    const recipients = raw
       .split(/[,;]/)
-      .map((s) => s.trim())
+      .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
+    const always = OrdersService.DEFAULT_LOADING_LIST_NOTIFY.toLowerCase();
+    if (!recipients.includes(always)) {
+      recipients.unshift(always);
+    }
+    return [...new Set(recipients)];
   }
 
   /** Detailzeilen je Sendung für die Dispo-Mail. */
