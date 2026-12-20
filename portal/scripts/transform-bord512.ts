@@ -1,5 +1,5 @@
 /**
- * CLI: FORTRAS BORD512 → Soloplan OrderImportPORTAL v6
+ * CLI: FORTRAS BORD512 → Soloplan OrderImportPortalVLB v4
  * Je Sendung ein eigener Auftrag (eigene JSON-Datei).
  *
  *   npx ts-node --transpile-only portal/scripts/transform-bord512.ts \

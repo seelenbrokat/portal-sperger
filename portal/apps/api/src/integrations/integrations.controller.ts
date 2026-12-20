@@ -188,7 +188,7 @@ export class IntegrationsController {
     stream.pipe(res);
   }
 
-  /** Sendung als SoloplanOrderImportPORTAL-v6 JSON exportieren (File-Outbound) */
+  /** Sendung als SoloplanOrderImportPortalVLB-v4 JSON exportieren (File-Outbound) */
   @Post('soloplan/shipments/:shipmentId/export')
   @Roles(UserRole.ORG_ADMIN, UserRole.MANDANT_DISPATCHER)
   exportShipmentToSoloplan(@Param('shipmentId') shipmentId: string) {

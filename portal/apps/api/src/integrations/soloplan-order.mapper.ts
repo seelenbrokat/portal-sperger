@@ -1,6 +1,6 @@
 /**
- * Mapper: Portal-Sendung → Soloplan OrderImportPORTAL v6 File-API JSON
- * Format laut SoloplanOrderImportPORTAL-v6 (header + consignment | order).
+ * Mapper: Portal-Sendung → Soloplan OrderImportPortalVLB v4 File-API JSON
+ * Format laut SoloplanOrderImportPortalVLB-v4 (header + order mit nested consignments).
  */
 import { randomUUID } from 'crypto';
 
@@ -72,11 +72,11 @@ export type PortalShipmentForSoloplan = {
   deliveryAvisPhone?: string | null;
   extras?: unknown;
   /**
-   * Smart-Border- / Verzollungsfelder (FileAPI OrderImportPORTAL-v6).
-   * JSON-Property-Keys (nicht die Title-Schreibweise!): kennzeichen,
-   * kennzeichenAnhänger, grenzübergang, zeitpunktanderGrenze,
-   * importeurVLBPortal, zAZVLBPortal, warenortVLBPortal,
+   * Smart-Border- / Verzollungsfelder (FileAPI OrderImportPortalVLB-v4).
+   * Schema-Keys am Consignment: importeurVLBPortal, zAZVLBPortal, warenortVLBPortal,
    * telefon_Smartborder, mailSmartborder, sMSSmartBorder.
+   * Kennzeichen/Grenze/Zeitpunkt sind in v4 **nicht** im OrderImport-Schema
+   * (bleiben Portal/PDF; kein JSON-Feld → NoAdditionalPropertiesAllowed).
    */
   kennzeichen?: string | null;
   kennzeichenAnhaenger?: string | null;
@@ -623,11 +623,7 @@ function buildConsignment(
     },
     additionalTimes: {},
     loadType: 0,
-    // Leeres documentData weglassen – Soloplan sonst ggf. Anhänge überschreiben
-    ...(() => {
-      const documentData = toSoloplanDocumentData(shipment.documents);
-      return documentData.length ? { documentData } : {};
-    })(),
+    // documentData nur am Order (PortalVLB-v4: nicht am Consignment)
   };
 }
 
@@ -748,28 +744,22 @@ export function resolveCustomsFileApiFields(shipment: PortalShipmentForSoloplan)
 }
 
 /**
- * Consignment-Zusatzfelder laut SoloplanOrderImportPORTAL-v6.
+ * Consignment-Zusatzfelder laut SoloplanOrderImportPortalVLB-v4.
  * JSON-Keys = Schema-properties (camelCase), nicht die Title-Labels.
  * Falsch: SMSSmartBorder / MailSmartborder / Telefon_Smartborder
  *   → NoAdditionalPropertiesAllowed in CarLo.
  * Richtig: sMSSmartBorder / mailSmartborder / telefon_Smartborder
+ * Nicht senden (fehlen in v4): kennzeichen, kennzeichenAnhänger,
+ * grenzübergang, zeitpunktanderGrenze, documentData.
  */
 function applyCustomsConsignmentFields(
   consignment: Record<string, unknown>,
   shipment: PortalShipmentForSoloplan,
 ) {
   const fields = resolveCustomsFileApiFields(shipment);
-  if (fields.kennzeichen) consignment.kennzeichen = fields.kennzeichen;
-  // FileAPI-Feldname mit Umlaut
-  if (fields.kennzeichenAnhaenger) consignment['kennzeichenAnhänger'] = fields.kennzeichenAnhaenger;
-  if (fields.grenzuebergang) consignment['grenzübergang'] = fields.grenzuebergang;
-  if (fields.zeitpunktanderGrenze) {
-    consignment.zeitpunktanderGrenze = fields.zeitpunktanderGrenze;
-  }
   if (fields.importeurVLBPortal) consignment.importeurVLBPortal = fields.importeurVLBPortal;
   if (fields.zAZVLBPortal) consignment.zAZVLBPortal = fields.zAZVLBPortal;
   if (fields.warenortVLBPortal) consignment.warenortVLBPortal = fields.warenortVLBPortal;
-  // Schema property names (OrderImportPORTAL-v6)
   if (fields.telefonSmartborder) {
     consignment.telefon_Smartborder = fields.telefonSmartborder;
   }
@@ -779,10 +769,15 @@ function applyCustomsConsignmentFields(
   if (fields.smsSmartBorder != null) {
     consignment.sMSSmartBorder = fields.smsSmartBorder;
   }
-  // Alte Title-Keys nie mitsenden (CarLo: NoAdditionalPropertiesAllowed)
+  // Title-Keys / Alt-Felder nie mitsenden (CarLo: NoAdditionalPropertiesAllowed)
   delete consignment.Telefon_Smartborder;
   delete consignment.MailSmartborder;
   delete consignment.SMSSmartBorder;
+  delete consignment.kennzeichen;
+  delete consignment['kennzeichenAnhänger'];
+  delete consignment['grenzübergang'];
+  delete consignment.zeitpunktanderGrenze;
+  delete consignment.documentData;
   return consignment;
 }
 
@@ -809,7 +804,8 @@ export function soloplanConsignmentNumber(
 
 /**
  * Update-Export: keine Sendungsinfos erneut senden.
- * Einziger Bezug: Soloplan-Auftragsnummer + Sendungsnummer (+ documentData).
+ * Bezug: Soloplan-Auftragsnummer (+ nested Sendungsnummer) + documentData am Order.
+ * PortalVLB-v4: documentData nur am Order, nicht am Consignment.
  * Keine externalNumber – die darf Soloplan nicht überschreiben/setzen.
  */
 export function buildSoloplanUpdatePayload(
@@ -831,22 +827,22 @@ export function buildSoloplanUpdatePayload(
     );
   }
 
-  // Consignment: nur Sendungsnummer + Docs (ABL/UNTER). Keine externalNumber.
-  const consignmentsWithDocs = siblings.map((s, idx) => {
-    const documentData = toSoloplanDocumentData(s.documents).filter(
-      (d) =>
-        d.category === 'ABL' ||
-        d.category === 'UNTER' ||
-        d.category === 'AUFABL' ||
-        d.category === 'RG' ||
-        d.category === 'CHBEL',
-    );
-    return {
-      itemNumber: soloplanConsignmentNumber(s, idx + 1),
-      actionAttribute: 'update' as const,
-      ...(documentData.length ? { documentData } : {}),
-    };
-  });
+  const orderDocuments = toSoloplanDocumentData(
+    siblings.flatMap((s) => s.documents || []),
+  ).filter(
+    (d) =>
+      d.category === 'ABL' ||
+      d.category === 'UNTER' ||
+      d.category === 'AUFABL' ||
+      d.category === 'RG' ||
+      d.category === 'CHBEL',
+  );
+
+  // Consignment: nur Sendungsnummer. Docs liegen am Order (v4-Schema).
+  const consignments = siblings.map((s, idx) => ({
+    itemNumber: soloplanConsignmentNumber(s, idx + 1),
+    actionAttribute: 'update' as const,
+  }));
 
   if (format === 'order') {
     return {
@@ -855,15 +851,17 @@ export function buildSoloplanUpdatePayload(
         {
           actionAttribute: 'update',
           number: orderNumber,
-          consignments: consignmentsWithDocs,
+          consignments,
+          ...(orderDocuments.length ? { documentData: orderDocuments } : {}),
         },
       ],
     };
   }
 
+  // Standalone-Consignment-Update kann in v4 keine documentData tragen.
   return {
     header,
-    consignment: consignmentsWithDocs,
+    consignment: consignments,
   };
 }
 
@@ -941,8 +939,8 @@ export function buildSoloplanFilePayload(
           externalNumber,
           orderContext: 0,
           orderDate: formatSoloplanDate(new Date()),
-          // OrderImportPORTAL-Schema: erstelltviaVLBPortal / verzollungsauftrag.
-          // Standard-OrderImport lehnt sie mit NoAdditionalPropertiesAllowed ab.
+          // PortalVLB-v4: erstelltviaVLBPortal / verzollungsauftrag / exportVLBPORTAL.
+          // Standard-OrderImport v3 lehnt sie mit NoAdditionalPropertiesAllowed ab.
           ...(opts.includePortalFlags === false
             ? {}
             : {
@@ -950,6 +948,8 @@ export function buildSoloplanFilePayload(
                 // FileAPI named flag → Soloplan CFBOOLEAN8 „Verzollungsauftrag“ (Auftragsebene).
                 // Kein order.customFields (CarLo: NoAdditionalPropertiesAllowed).
                 verzollungsauftrag: anyVerzollung,
+                // CFBOOLEAN10 – Auftrag aus VLB-Portal exportiert/markiert
+                exportVLBPORTAL: true,
               }),
           customer: toMasterDataBp(customerToBp(orderCustomer)),
           consignments,

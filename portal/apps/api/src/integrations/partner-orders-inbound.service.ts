@@ -22,7 +22,7 @@ export type PartnerOrderInboundFormat = 'BORD512' | 'AUTO';
  *
  * Nur aktiv, wenn am Kunden/Partner `sftpInboundEnabled` freigeschaltet ist.
  * Ordner: {SFTP_INBOUND}/partner-orders/{sftpUsername}/
- * Ergebnis: Soloplan OrderImportPORTAL-v6 JSON → outbound/soloplan/orders/
+ * Ergebnis: Soloplan OrderImportPortalVLB-v4 JSON → outbound/soloplan/orders/
  */
 @Injectable()
 export class PartnerOrdersInboundService {

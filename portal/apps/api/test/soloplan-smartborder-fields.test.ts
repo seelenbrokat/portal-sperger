@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildSoloplanFilePayload,
+  buildSoloplanUpdatePayload,
   resolveCustomsFileApiFields,
   type PortalShipmentForSoloplan,
 } from '../src/integrations/soloplan-order.mapper';
@@ -83,7 +84,7 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
     assert.equal(items[0].actionAttribute, undefined);
   });
 
-  it('schreibt Schema-Property-Keys in OrderImportPORTAL-v6 Create-JSON', () => {
+  it('schreibt Schema-Property-Keys in OrderImportPortalVLB-v4 Create-JSON', () => {
     const payload = buildSoloplanFilePayload(
       baseShipment({
         verzollungsauftrag: true,
@@ -91,11 +92,20 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
         telefonSmartborder: '+436769075070',
         mailSmartborder: 'disposition@beispiel.at',
         smsSmartBorder: true,
+        documents: [
+          {
+            fileName: 'abl.pdf',
+            category: 'ABL',
+            contentBase64: 'QQ==',
+          },
+        ],
       }),
       { format: 'order' },
     ) as {
       order: Array<{
         verzollungsauftrag?: boolean;
+        exportVLBPORTAL?: boolean;
+        documentData?: unknown[];
         consignments: Array<Record<string, unknown>>;
       }>;
     };
@@ -103,10 +113,18 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
     const order = payload.order[0];
     const c = order.consignments[0];
     assert.equal(order.verzollungsauftrag, true);
+    assert.equal(order.exportVLBPORTAL, true);
     assert.equal(c.telefon_Smartborder, '+436769075070');
     assert.equal(c.mailSmartborder, 'disposition@beispiel.at');
     assert.equal(c.sMSSmartBorder, true);
-    assert.equal(c.kennzeichen, 'W-12345T');
+    // Kennzeichen/Grenze nicht im v4-Schema → nicht mitsenden
+    assert.equal(c.kennzeichen, undefined);
+    assert.equal(c['kennzeichenAnhänger'], undefined);
+    assert.equal(c['grenzübergang'], undefined);
+    assert.equal(c.zeitpunktanderGrenze, undefined);
+    // Verzollung-Create: Docs bewusst weggelassen (folgen als Order-Update)
+    assert.equal(order.documentData, undefined);
+    assert.equal(c.documentData, undefined);
     // Verzollungsauftrag nur als named Flag (kein order.customFields – Schema verbietet es)
     assert.equal(
       (c.customFields as { customBool8?: boolean } | undefined)?.customBool8,
@@ -120,6 +138,25 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
     assert.equal(c.Telefon_Smartborder, undefined);
     assert.equal(c.MailSmartborder, undefined);
     assert.equal(c.SMSSmartBorder, undefined);
+  });
+
+  it('Normal-Create: documentData nur am Order, nicht an Consignment', () => {
+    const payload = buildSoloplanFilePayload(
+      baseShipment({
+        documents: [
+          { fileName: 'abl.pdf', category: 'ABL', contentBase64: 'QQ==' },
+        ],
+      }),
+      { format: 'order' },
+    ) as {
+      order: Array<{
+        documentData?: Array<{ category?: string }>;
+        consignments: Array<Record<string, unknown>>;
+      }>;
+    };
+    const order = payload.order[0];
+    assert.equal(order.documentData?.[0]?.category, 'ABL');
+    assert.equal(order.consignments[0].documentData, undefined);
   });
 
   it('setzt verzollungsauftrag bei extras.verzollung (ohne order.customFields)', () => {
@@ -148,6 +185,29 @@ describe('Soloplan FileAPI SmartBorder-Felder', () => {
       order: Array<{ customFields?: { customBool8?: boolean } }>;
     };
     assert.equal(payload.order[0].customFields, undefined);
+  });
+
+  it('Docs-Update: documentData nur am Order (PortalVLB-v4)', () => {
+    const payload = buildSoloplanUpdatePayload(
+      baseShipment({
+        soloplanRef: '454144',
+        documents: [
+          { fileName: 'abl.pdf', category: 'ABL', contentBase64: 'QQ==' },
+        ],
+      }),
+      { format: 'order' },
+    ) as {
+      order: Array<{
+        number?: number;
+        documentData?: Array<{ category?: string }>;
+        consignments: Array<Record<string, unknown>>;
+      }>;
+    };
+    const order = payload.order[0];
+    assert.equal(order.number, 454144);
+    assert.equal(order.documentData?.[0]?.category, 'ABL');
+    assert.equal(order.consignments[0].documentData, undefined);
+    assert.equal(order.consignments[0].itemNumber, 1);
   });
 
   it('teilt Absender-name1 bei >40 Zeichen (CarLo-Limit)', () => {

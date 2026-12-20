@@ -1,5 +1,5 @@
 /**
- * Transformation FORTRAS BORD512 → Soloplan OrderImportPORTAL v6 (order JSON).
+ * Transformation FORTRAS BORD512 → Soloplan OrderImportPortalVLB v4 (order JSON).
  */
 import { randomUUID } from 'crypto';
 import {

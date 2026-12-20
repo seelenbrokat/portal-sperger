@@ -125,7 +125,7 @@ export class SoloplanService implements TransportIntegration {
       integrationOrdersOutDir: this.integrationOrdersOutDir,
       pendingOutboundFiles: files.length,
       businessPartnerImportDir: 'data/integrations/soloplan/business-partners/in',
-      apiVersion: 'SoloplanOrderImportPORTAL-v6',
+      apiVersion: 'SoloplanOrderImportPortalVLB-v4',
     };
   }
 
@@ -362,6 +362,15 @@ export class SoloplanService implements TransportIntegration {
       for (const item of orders) {
         if (!item || typeof item !== 'object') continue;
         const order = item as Record<string, unknown>;
+        // PortalVLB-v4: documentData am Order; ältere Files ggf. noch an Consignments
+        const orderDocs = order.documentData;
+        if (Array.isArray(orderDocs)) {
+          for (const d of orderDocs) {
+            if (d && typeof d === 'object') {
+              entries.push(d as { name?: string; category?: string; content?: string });
+            }
+          }
+        }
         const consignments = Array.isArray(order.consignments) ? order.consignments : [];
         for (const c of consignments) {
           if (!c || typeof c !== 'object') continue;
@@ -1108,12 +1117,12 @@ export class SoloplanService implements TransportIntegration {
       }
       const docCount = (shipmentWithDocs.documents || []).length;
       this.logger.log(
-        `Soloplan PORTAL-v6 order export ${primary} (${orderShipments.length} consignments${isUpdate ? ', update' : ', create'}${docCount ? `, ${docCount} docs` : ''})`,
+        `Soloplan PortalVLB-v4 order export ${primary} (${orderShipments.length} consignments${isUpdate ? ', update' : ', create'}${docCount ? `, ${docCount} docs` : ''})`,
       );
       return;
     }
 
-    // REST mode – SoloplanOrderImportPORTAL v6
+    // REST mode – SoloplanOrderImportPortalVLB v4
     const base = String(this.config.get('SOLOPLAN_BASE_URL') || '').replace(/\/$/, '');
     const key = this.config.get('SOLOPLAN_API_KEY');
     if (!base) {
@@ -1122,8 +1131,8 @@ export class SoloplanService implements TransportIntegration {
     }
     const endpoint =
       format === 'order'
-        ? `${base}/api/SoloplanOrderImportPORTAL/v6/Order`
-        : `${base}/api/SoloplanOrderImportPORTAL/v6/Consignment`;
+        ? `${base}/api/SoloplanOrderImportPortalVLB/v4/Order`
+        : `${base}/api/SoloplanOrderImportPortalVLB/v4/Consignment`;
 
     // REST erwartet oft das Objekt ohne Wrapper – File-API nutzt header+array.
     // Laut OpenAPI Create: Body = Consignment/Order Entity; File-Drop nutzt Wrapper.
@@ -1304,7 +1313,7 @@ export class SoloplanService implements TransportIntegration {
   }
 
   /**
-   * Verzollungsauftrag (CustomsOrder) als SoloplanOrderImportPORTAL v6 File exportieren.
+   * Verzollungsauftrag (CustomsOrder) als SoloplanOrderImportPortalVLB v4 File exportieren.
    *
    * 1) Create: Auftrags-/Sendungsdaten inkl. VLBPortal-Felder – OHNE Dokumente
    * 2) Update: nur Auftragsnummer + Sendungsnummer + documentData
@@ -1476,7 +1485,7 @@ export class SoloplanService implements TransportIntegration {
         });
       }
       this.logger.log(
-        `Soloplan PORTAL-v6 customs CREATE ${join(this.ordersOutDir, createFileName)} (ohne Dokumente; Docs folgen nach Abholung)`,
+        `Soloplan PortalVLB-v4 customs CREATE ${join(this.ordersOutDir, createFileName)} (ohne Dokumente; Docs folgen nach Abholung)`,
       );
     } else if (createPendingInPickup) {
       this.logger.log(
@@ -1512,7 +1521,7 @@ export class SoloplanService implements TransportIntegration {
         });
         this.writeOutboundOrderFile(updateFileName, JSON.stringify(updatePayload, null, 2));
         this.logger.log(
-          `Soloplan PORTAL-v6 customs DOCS-UPDATE ${join(this.ordersOutDir, updateFileName)} (Auftragsnr.${customsSoloplanNumber}, ${docs.length} Datei(en))`,
+          `Soloplan PortalVLB-v4 customs DOCS-UPDATE ${join(this.ordersOutDir, updateFileName)} (Auftragsnr.${customsSoloplanNumber}, ${docs.length} Datei(en))`,
         );
       }
     } else if (docs.length && createSettled && !customsSoloplanNumber) {

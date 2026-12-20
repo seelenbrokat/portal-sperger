@@ -1,7 +1,7 @@
 # Soloplan / CarLo – Portal-Mapping
 
 Abgeleitet aus der laufenden Integration (`soloplan-order.mapper.ts`, `soloplan.service.ts`, `bord512-to-soloplan.ts`).  
-Format: **Soloplan OrderImportPORTAL v6** (File-API JSON), kein REST-OpenAPI.
+Format: **Soloplan OrderImportPortalVLB v4** (File-API JSON), kein REST-OpenAPI.
 
 > Keine offizielle Soloplan-Schnittstellenbeschreibung hinterlegt – dieses Mapping dokumentiert, was das Portal tatsächlich sendet/empfängt.
 
@@ -59,9 +59,10 @@ Bei Format `consignment`: statt `order` ein Array `consignment` mit denselben Se
 | `orderContext` | fest `0` | |
 | `erstelltviaVLBPortal` | fest `true` | CF/Flag „aus Portal“ |
 | `verzollungsauftrag` | `verzollungsauftrag` / `extras.verzollung` | Auftragsebene; **kein** `order.customFields` |
+| `exportVLBPORTAL` | fest `true` (bei Portal-Flags) | CFBOOLEAN10 |
 | `customer` | Frachtzahler bzw. Kunde → BP | siehe §5 |
 | `consignments[]` | Sendungen des Auftrags | 1:n möglich |
-| `documentData[]` | ausgewählte Docs (Create) | ABL, AUFABL, RG, UNTER; bei Verzollung Create ohne Docs |
+| `documentData[]` | ausgewählte Docs (Create/Update) | **nur am Order** (v4); ABL, AUFABL, RG, UNTER; bei Verzollung Create ohne Docs |
 
 ---
 
@@ -89,8 +90,9 @@ Bei Format `consignment`: statt `order` ein Array `consignment` mit denselben Se
 | `information.senderInfo2` | Delivery Firma-Land-PLZ-Ort | |
 | `information.receiverInfo1` | Avis-Tel + `extras.deliveryNote` | |
 | `information.info14` | Tracking-URL | `{APP_URL}/track?tn=…` |
-| `documentData[]` | Base64-Docs | nur wenn vorhanden |
 | `incoterms` / `deliveryTerms` / `paymentType`… | fest `0` / `false` / `{}` | Defaults |
+
+`documentData` gehört **nicht** an die Sendung (PortalVLB-v4).
 
 ### 4.1 Smart-Border / Verzollung (Consignment-Zusatz)
 
@@ -98,10 +100,6 @@ JSON-Property-Keys exakt so (CarLo: `NoAdditionalPropertiesAllowed` bei Title-Ke
 
 | Soloplan JSON-Key | Portal-Feld / extras |
 |---|---|
-| `kennzeichen` | `kennzeichen` |
-| `kennzeichenAnhänger` | `kennzeichenAnhaenger` |
-| `grenzübergang` | `grenzuebergang` |
-| `zeitpunktanderGrenze` | `zeitpunktGrenze` / `zeitpunktanderGrenze` |
 | `importeurVLBPortal` | `importeurVLBPortal` / `importeur` |
 | `zAZVLBPortal` | `zAZVLBPortal` / `zazKonto` |
 | `warenortVLBPortal` | `warenortVLBPortal` / `warenort` / `verzollungsort` |
@@ -109,7 +107,7 @@ JSON-Property-Keys exakt so (CarLo: `NoAdditionalPropertiesAllowed` bei Title-Ke
 | `mailSmartborder` | `mailSmartborder` / `smartborderNotifyEmail` |
 | `sMSSmartBorder` | `smsSmartBorder` / `smartborderSendSms` |
 
-Verboten (lösen Validierungsfehler aus): `Telefon_Smartborder`, `MailSmartborder`, `SMSSmartBorder`, `order.customFields`.
+Verboten in v4: `kennzeichen`, `kennzeichenAnhänger`, `grenzübergang`, `zeitpunktanderGrenze`, `documentData` an Consignment, Title-Keys (`Telefon_Smartborder` …), `order.customFields`, `null` bei String-Feldern.
 
 ---
 
@@ -196,7 +194,7 @@ Priorität: **Colli (SSCC)** → **Positionen** → **eine Sammelzeile**.
 
 `documentData[]`: `{ name, category, content }` mit Base64.
 
-**Update-Payload** (Docs nach Create): nur Soloplan-Auftragsnummer + Sendungs-`itemNumber` + Docs – **keine** `externalNumber`, keine Adress-/Warenfelder.
+**Update-Payload** (Docs nach Create): Soloplan-Auftragsnummer + Sendungs-`itemNumber` + `documentData` **am Order** – **keine** `externalNumber`, keine Adress-/Warenfelder.
 
 ```json
 {
@@ -204,10 +202,10 @@ Priorität: **Colli (SSCC)** → **Positionen** → **eine Sammelzeile**.
   "order": [{
     "actionAttribute": "update",
     "number": 454144,
+    "documentData": [ /* ABL, UNTER, AUFABL, RG, CHBEL */ ],
     "consignments": [{
       "itemNumber": 1,
-      "actionAttribute": "update",
-      "documentData": [ /* ABL, UNTER, AUFABL, RG, CHBEL */ ]
+      "actionAttribute": "update"
     }]
   }]
 }

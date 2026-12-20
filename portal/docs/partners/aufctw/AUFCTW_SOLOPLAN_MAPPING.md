@@ -1,4 +1,4 @@
-# AUFCTW → Soloplan (OrderImportPORTAL v6)
+# AUFCTW → Soloplan (OrderImportPortalVLB v4)
 
 Mapping der **CT-Transportdatenschnittstelle AUFCTW** (TMS-Handbuch 2025) auf das Soloplan/CarLo File-API-Format, das das Portal bereits exportiert (`soloplan-order.mapper.ts`).
 
