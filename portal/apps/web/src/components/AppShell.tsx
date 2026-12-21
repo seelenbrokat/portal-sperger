@@ -128,7 +128,7 @@ const NAV_SECTIONS: NavSection[] = [
       { href: '/integrations', label: 'EZOLL-Hub', roles: ['ORG_ADMIN', 'MANDANT_DISPATCHER'] },
       {
         href: '/ftp-upload',
-        label: 'FTP Upload',
+        label: 'FTP Dateien',
         roles: ['ORG_ADMIN', 'MANDANT_DISPATCHER'],
       },
       { href: '/users', label: 'Benutzer', roles: ['ORG_ADMIN'] },

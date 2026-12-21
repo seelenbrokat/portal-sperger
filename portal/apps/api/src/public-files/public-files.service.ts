@@ -15,15 +15,27 @@ import {
   statSync,
   writeFileSync,
   readFileSync,
+  ReadStream,
 } from 'fs';
-import { join } from 'path';
-import { randomUUID } from 'crypto';
+import { basename, join, resolve } from 'path';
+import { createHmac, randomUUID, timingSafeEqual } from 'crypto';
 import { AuthUser } from '../auth/auth.types';
 import { AuditService } from '../audit/audit.service';
 
 const MAX_BYTES = 20 * 1024 * 1024 * 1024; // 20 GB
 const CHUNK_SIZE = 8 * 1024 * 1024; // 8 MB
 const MAX_NAME_LEN = 180;
+const DOWNLOAD_PURPOSE = 'public-dl';
+const DOWNLOAD_TTL_SEC = 10 * 60;
+
+export type PublicFolder = 'inbound' | 'outbound';
+
+export type ListedPublicFile = {
+  folder: PublicFolder;
+  fileName: string;
+  sizeBytes: number;
+  modifiedAt: string;
+};
 
 type UploadMeta = {
   id: string;
@@ -43,6 +55,7 @@ type UploadMeta = {
 export class PublicFilesService {
   private readonly publicBaseDir: string;
   private readonly inboundDir: string;
+  private readonly outboundDir: string;
   private readonly stagingDir: string;
 
   constructor(
@@ -55,12 +68,13 @@ export class PublicFilesService {
       join(process.cwd(), '../../data/sftp');
     this.publicBaseDir = join(sftpBase, 'public');
     this.inboundDir = join(this.publicBaseDir, 'inbound');
+    this.outboundDir = join(this.publicBaseDir, 'outbound');
     // Staging außerhalb des sppublic-Jails, damit Chunks nicht per SFTP sichtbar sind
     this.stagingDir = join(sftpBase, 'state', 'public-uploads');
     for (const dir of [
       this.publicBaseDir,
       this.inboundDir,
-      join(this.publicBaseDir, 'outbound'),
+      this.outboundDir,
       this.stagingDir,
     ]) {
       if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
@@ -77,21 +91,164 @@ export class PublicFilesService {
   }
 
   listInbound() {
-    if (!existsSync(this.inboundDir)) return [];
-    return readdirSync(this.inboundDir)
+    return this.listFolder('inbound');
+  }
+
+  listAll(): ListedPublicFile[] {
+    return [...this.listFolder('outbound'), ...this.listFolder('inbound')].sort((a, b) =>
+      String(b.modifiedAt).localeCompare(String(a.modifiedAt)),
+    );
+  }
+
+  listFolder(folder: PublicFolder): ListedPublicFile[] {
+    const dir = this.folderDir(folder);
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir)
       .filter((name) => !name.startsWith('.') && name !== 'processed')
       .map((name) => {
-        const full = join(this.inboundDir, name);
+        const full = join(dir, name);
         const st = statSync(full);
         if (!st.isFile()) return null;
         return {
+          folder,
           fileName: name,
           sizeBytes: st.size,
           modifiedAt: st.mtime.toISOString(),
-        };
+        } satisfies ListedPublicFile;
       })
-      .filter(Boolean)
-      .sort((a, b) => String(b!.modifiedAt).localeCompare(String(a!.modifiedAt)));
+      .filter((row): row is ListedPublicFile => Boolean(row))
+      .sort((a, b) => String(b.modifiedAt).localeCompare(String(a.modifiedAt)));
+  }
+
+  createDownloadLink(user: AuthUser, folder: string, fileName: string) {
+    const resolvedFolder = this.assertFolder(folder);
+    const safeName = this.assertSafeName(fileName);
+    const full = this.resolveInFolder(resolvedFolder, safeName);
+    if (!existsSync(full) || !statSync(full).isFile()) {
+      throw new NotFoundException('Datei nicht gefunden');
+    }
+    const token = this.signDownloadToken(resolvedFolder, safeName);
+    const path = `/public-files/${resolvedFolder}/${encodeURIComponent(safeName)}/download?t=${encodeURIComponent(token)}`;
+    void this.audit.log(user.id, 'public_files.download_link', 'PublicFile', safeName, {
+      folder: resolvedFolder,
+      fileName: safeName,
+    });
+    return { path, expiresInSec: DOWNLOAD_TTL_SEC, folder: resolvedFolder, fileName: safeName };
+  }
+
+  openDownload(
+    user: AuthUser | null,
+    folder: string,
+    fileName: string,
+    token?: string,
+  ): { fileName: string; sizeBytes: number; stream: ReadStream; folder: PublicFolder } {
+    const resolvedFolder = this.assertFolder(folder);
+    const safeName = this.assertSafeName(fileName);
+
+    if (token?.trim()) {
+      const verified = this.verifyDownloadToken(token.trim());
+      if (!verified || verified.folder !== resolvedFolder || verified.fileName !== safeName) {
+        throw new BadRequestException('Download-Link ungültig oder abgelaufen');
+      }
+    } else if (!user) {
+      throw new BadRequestException('Nicht angemeldet');
+    }
+
+    const full = this.resolveInFolder(resolvedFolder, safeName);
+    if (!existsSync(full)) throw new NotFoundException('Datei nicht gefunden');
+    const st = statSync(full);
+    if (!st.isFile()) throw new NotFoundException('Datei nicht gefunden');
+
+    if (user) {
+      void this.audit.log(user.id, 'public_files.download', 'PublicFile', safeName, {
+        folder: resolvedFolder,
+        fileName: safeName,
+        sizeBytes: st.size,
+      });
+    }
+
+    return {
+      folder: resolvedFolder,
+      fileName: safeName,
+      sizeBytes: st.size,
+      stream: createReadStream(full),
+    };
+  }
+
+  private jwtSecret() {
+    return (
+      this.config.get<string>('JWT_SECRET') ||
+      this.config.get<string>('AUTH_JWT_SECRET') ||
+      'sperger-dev-secret'
+    );
+  }
+
+  private signDownloadToken(folder: PublicFolder, fileName: string) {
+    const payload = {
+      p: DOWNLOAD_PURPOSE,
+      f: folder,
+      n: fileName,
+      e: Math.floor(Date.now() / 1000) + DOWNLOAD_TTL_SEC,
+    };
+    const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+    const sig = createHmac('sha256', this.jwtSecret()).update(body).digest('base64url');
+    return `${body}.${sig}`;
+  }
+
+  private verifyDownloadToken(token: string): { folder: PublicFolder; fileName: string } | null {
+    const parts = String(token || '').split('.');
+    if (parts.length !== 2) return null;
+    const [body, sig] = parts;
+    if (!body || !sig) return null;
+    const expected = createHmac('sha256', this.jwtSecret()).update(body).digest('base64url');
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expected);
+    if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) return null;
+    try {
+      const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as {
+        p?: string;
+        f?: string;
+        n?: string;
+        e?: number;
+      };
+      if (payload?.p !== DOWNLOAD_PURPOSE || !payload.f || !payload.n || typeof payload.e !== 'number') {
+        return null;
+      }
+      if (payload.e < Math.floor(Date.now() / 1000)) return null;
+      if (payload.f !== 'inbound' && payload.f !== 'outbound') return null;
+      return { folder: payload.f, fileName: payload.n };
+    } catch {
+      return null;
+    }
+  }
+
+  private folderDir(folder: PublicFolder) {
+    return folder === 'outbound' ? this.outboundDir : this.inboundDir;
+  }
+
+  private assertFolder(folder: string): PublicFolder {
+    if (folder === 'inbound' || folder === 'outbound') return folder;
+    throw new BadRequestException('Ungültiger Ordner');
+  }
+
+  private assertSafeName(fileName: string) {
+    const base = basename(String(fileName || '').trim());
+    if (!base || base === '.' || base === '..' || base.includes('\0')) {
+      throw new BadRequestException('Ungültiger Dateiname');
+    }
+    if (base !== fileName.trim()) {
+      throw new BadRequestException('Ungültiger Dateiname');
+    }
+    return base;
+  }
+
+  private resolveInFolder(folder: PublicFolder, fileName: string) {
+    const dir = this.folderDir(folder);
+    const full = resolve(dir, fileName);
+    if (!full.startsWith(resolve(dir) + '/') && full !== resolve(dir)) {
+      throw new BadRequestException('Ungültiger Pfad');
+    }
+    return full;
   }
 
   initUpload(
