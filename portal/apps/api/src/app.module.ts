@@ -24,6 +24,7 @@ import { DriverModule } from './driver/driver.module';
 import { FahrerModule } from './fahrer/fahrer.module';
 import { LagerModule } from './lager/lager.module';
 import { PublicFilesModule } from './public-files/public-files.module';
+import { SmsModule } from './sms/sms.module';
 import { HealthController } from './health.controller';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { PasswordChangeGuard } from './auth/password-change.guard';
@@ -54,6 +55,7 @@ import { PasswordChangeGuard } from './auth/password-change.guard';
     CustomsModule,
     LagerModule,
     PublicFilesModule,
+    SmsModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -131,6 +131,11 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'FTP Dateien',
         roles: ['ORG_ADMIN', 'MANDANT_DISPATCHER'],
       },
+      {
+        href: '/sms',
+        label: 'SMS',
+        roles: ['ORG_ADMIN', 'MANDANT_DISPATCHER'],
+      },
       { href: '/users', label: 'Benutzer', roles: ['ORG_ADMIN'] },
       { href: '/audit', label: 'Protokoll', roles: ['ORG_ADMIN'] },
       { href: '/settings', label: 'Einstellungen', roles: ['*'] },
@@ -158,6 +163,7 @@ function isActive(pathname: string, href: string) {
   if (href === '/scanning' && pathname.startsWith('/scanning')) return true;
   if (href === '/audit' && pathname.startsWith('/audit')) return true;
   if (href === '/ftp-upload' && pathname.startsWith('/ftp-upload')) return true;
+  if (href === '/sms' && pathname.startsWith('/sms')) return true;
   if (href === '/customs/beladung' && pathname.startsWith('/customs/beladung')) return true;
   if (href === '/customs' && pathname.startsWith('/customs') && !pathname.startsWith('/customs/beladung'))
     return true;

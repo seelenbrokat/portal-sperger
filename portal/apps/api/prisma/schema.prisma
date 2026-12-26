@@ -129,6 +129,9 @@ model Organization {
   warehouseMovements       WarehouseMovement[]
   warehousePriceRates      WarehousePriceRate[]
   warehouseArticles        WarehouseArticle[]
+  smsContacts              SmsContact[]
+  smsTemplates             SmsTemplate[]
+  smsMessages              SmsMessage[]
 }
 
 /// Dauerhafte MRN/LRN je Sendung (AT eZoll, SmartBorder, CH). Retention 60 Tage.
@@ -1626,4 +1629,49 @@ model WarehousePriceRate {
 
   @@unique([customerId, palletType])
   @@index([organizationId, customerId])
+}
+
+/// Kleines SMS-Telefonbuch (Mitarbeiter/Admin)
+model SmsContact {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  phone          String
+  note           String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, name])
+}
+
+model SmsTemplate {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  body           String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, name])
+}
+
+model SmsMessage {
+  id             String   @id @default(cuid())
+  organizationId String
+  toPhone        String
+  body           String
+  status         String
+  transferId     String?
+  error          String?
+  source         String
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
 }
